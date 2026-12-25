@@ -1,0 +1,14 @@
+const assert=require('assert'),C=require('./js/calculations.js');
+const S=(count,weight,unit='g')=>({count,weight,unit}),B=(samples,biomass,bioUnit='kg')=>({name:'b',samples,biomass,bioUnit});
+let r=C.basin(B([S(20,5600),S(15,4.5,'kg')]),'A');assert(r.count===35&&r.weight===10100&&Math.abs(r.mean-288.5714)<1e-4);
+assert(Math.abs(C.basin(B([S(20,5700)],570),'B').number-2000)<1e-9);
+const t=C.consolidate([B([S(1,285)],570),B([S(1,310)],620),B([S(1,270)],.81,'t')],'B');assert(t.bio===2e6&&Math.round(t.number)===7000&&Math.abs(t.mean-285.7143)<1e-4);
+assert(!C.validSample(S(0,5))&&!C.validSample(S(2,0))&&C.consolidate([B([])],'A').mean===null&&C.consolidate([B([S(1,2)])],'B').number===null);
+console.log('Calculs : tous les tests réussis');
+const check=require('./js/backup.js'),pdf=require('./js/reports.js'),fs=require('fs');
+let p=C.consolidate([B([S(20,5600)],560),B([S(10,3,'kg')],600)],'B');assert(Math.round(p.number)===4000&&p.mean===290);
+assert(C.consolidate([B([S(1,2)]),B([])],'A').missing.length===1);
+const op={id:'a',date:'2026-12-24',mode:'B',basins:[{id:'b',name:'Étang ≥ '+'x'.repeat(120),biomass:570,bioUnit:'kg',samples:Array.from({length:80},(_,i)=>({id:'s'+i,...S(20,5700)}))},{id:'c',name:'Vide',samples:[]}]};
+assert(check({app:'peche-de-controle',version:1,ops:[op]}));
+for(const d of[null,{},{app:'peche-de-controle',version:2,ops:[]},{app:'peche-de-controle',version:1,ops:[op,op]},{app:'peche-de-controle',version:1,ops:[{...op,mode:'C'}]}])assert.throws(()=>check(d));
+pdf(op,fs.readFileSync('assets/icons/icon-512.png')).then(b=>{fs.writeFileSync('/tmp/t.pdf',b);console.log('Sauvegarde, consolidation et PDF : réussis')});
