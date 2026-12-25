@@ -1,0 +1,3 @@
+const DB=(()=>{let p;const open=()=>p||(p=new Promise((ok,ko)=>{const r=indexedDB.open('peche-de-controle',1);r.onupgradeneeded=()=>r.result.createObjectStore('ops',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+const run=async(mode,f)=>{const d=await open();return new Promise((ok,ko)=>{const t=d.transaction('ops',mode),r=f(t.objectStore('ops'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})};
+return{all:()=>run('readonly',s=>s.getAll()),put:o=>run('readwrite',s=>s.put(o)),del:id=>run('readwrite',s=>s.delete(id)),putMany:a=>run('readwrite',s=>{a.forEach(o=>s.put(o))})}})();
